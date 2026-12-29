@@ -17,6 +17,84 @@ namespace SchoolManagement
             SortAndDisplayStudents(students, "ALLA STUDENTER");
         }
 
+        // Display all students with their classes, courses and grades
+        public static void ShowStudentsWithCourses(SchoolDbContext context)
+        {
+            Console.WriteLine("=== STUDENTER, KURSER OCH BETYG ===");
+            Console.WriteLine();
+
+            // Get students and sort them by class and name
+            var students = context.Students
+                .OrderBy(s => s.Class.ClassName)
+                .ThenBy(s => EF.Functions.Collate(
+                    s.LastName, "Finnish_Swedish_CI_AS"))
+                .ThenBy(s => s.FirstName)
+                .ThenBy(s => s.StudentId)
+                .Select(s => new
+                {
+                    s.FirstName,
+                    s.LastName,
+                    s.Class.ClassName,
+
+                    // Get the registered courses for each student
+                    Courses = s.CourseRegistrations
+                        .OrderBy(r => r.Course.CourseName)
+                        .Select(r => new
+                        {
+                            r.Course.CourseName,
+                            r.IsCompleted,
+
+                            // Check if the student has received a grade
+                            Grade = r.Grade == null
+                                ? "Ej satt"
+                                : r.Grade.GradeType.GradeLetter
+                        })
+                        .ToList()
+                })
+                .ToList();
+
+            // Check if any students were found
+            if (students.Count == 0)
+            {
+                Console.WriteLine("Inga studenter hittades.");
+                return;
+            }
+
+            // Display each student and their class
+            foreach (var student in students)
+            {
+                Console.WriteLine();
+                Console.WriteLine(
+                    $"{student.FirstName} {student.LastName} " +
+                    $"({student.ClassName})");
+
+                Console.WriteLine(new string('-', 50));
+
+                // Check if the student has any registered courses
+                if (student.Courses.Count == 0)
+                {
+                    Console.WriteLine("Inga registrerade kurser.");
+                    continue;
+                }
+
+                // Display courses, status and grades
+                foreach (var course in student.Courses)
+                {
+                    string status = course.IsCompleted
+                        ? "Avslutad"
+                        : "Pågående";
+
+                    Console.WriteLine(
+                        $"{course.CourseName,-22}" +
+                        $"{status,-12}" +
+                        $"Betyg: {course.Grade}");
+                }
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($"Antal studenter: {students.Count}");
+        }
+
         // Display available classes and return the selected class
         private static Class? SelectClass(SchoolDbContext context)
         {

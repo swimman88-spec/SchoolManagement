@@ -25,6 +25,10 @@ namespace SchoolManagement
                 Console.WriteLine("4. Visa personal");
                 Console.WriteLine("5. Lägg till ny personal");
                 Console.WriteLine("6. Visa snittbetyg per årskull");
+                Console.WriteLine("7. Visa antal lärare per avdelning");
+                Console.WriteLine("8. Visa studenter, klasser, kurser och betyg");
+                Console.WriteLine("9. Visa aktiva kurser");
+                Console.WriteLine("10. Sätt betyg på en student");
                 Console.WriteLine("0. Avsluta");
                 Console.WriteLine();
 
@@ -58,6 +62,22 @@ namespace SchoolManagement
 
                     case "6":
                         GradeService.ShowAverageGradeByYear(context);
+                        break;
+
+                    case "7":
+                        StaffService.ShowTeachersByDepartment(context);
+                        break;
+
+                    case "8":
+                        StudentService.ShowStudentsWithCourses(context);
+                        break;
+
+                    case "9":
+                        CourseService.ShowActiveCourses(context);
+                        break;
+
+                    case "10":
+                        GradeService.SetGrade(context);
                         break;
 
                     case "0":

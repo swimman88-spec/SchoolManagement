@@ -16,6 +16,10 @@ public partial class SchoolDbContext : DbContext
 
     public virtual DbSet<Course> Courses { get; set; }
 
+    public virtual DbSet<CourseRegistration> CourseRegistrations { get; set; }
+
+    public virtual DbSet<Department> Departments { get; set; }
+
     public virtual DbSet<Grade> Grades { get; set; }
 
     public virtual DbSet<GradeType> GradeTypes { get; set; }
@@ -32,57 +36,80 @@ public partial class SchoolDbContext : DbContext
     {
         modelBuilder.Entity<Class>(entity =>
         {
-            entity.HasKey(e => e.ClassId).HasName("PK__Classes__CB1927C0C9888659");
+            entity.HasKey(e => e.ClassId).HasName("PK__Classes__CB1927C08A5A1C1B");
 
-            entity.HasIndex(e => e.ClassName, "UQ__Classes__F8BF561B0CBF791F").IsUnique();
+            entity.HasIndex(e => e.ClassName, "UQ__Classes__F8BF561B82A483F6").IsUnique();
 
             entity.Property(e => e.ClassName).HasMaxLength(50);
 
             entity.HasOne(d => d.Teacher).WithMany(p => p.Classes)
                 .HasForeignKey(d => d.TeacherId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Classes__Teacher__5165187F");
+                .HasConstraintName("FK__Classes__Teacher__571DF1D5");
         });
 
         modelBuilder.Entity<Course>(entity =>
         {
-            entity.HasKey(e => e.CourseId).HasName("PK__Courses__C92D71A763EB5277");
+            entity.HasKey(e => e.CourseId).HasName("PK__Courses__C92D71A7DD456D3C");
 
-            entity.HasIndex(e => e.CourseName, "UQ__Courses__9526E2778D9743D3").IsUnique();
+            entity.HasIndex(e => e.CourseName, "UQ__Courses__9526E2775CA9745B").IsUnique();
 
             entity.Property(e => e.CourseName).HasMaxLength(100);
         });
 
-        modelBuilder.Entity<Grade>(entity =>
+        modelBuilder.Entity<CourseRegistration>(entity =>
         {
-            entity.HasKey(e => e.GradeId).HasName("PK__Grades__54F87A57DA50550C");
+            entity.HasKey(e => e.RegistrationId).HasName("PK__CourseRe__6EF58810683E2985");
 
-            entity.HasOne(d => d.Course).WithMany(p => p.Grades)
+            entity.HasIndex(e => new { e.StudentId, e.CourseId }, "UQ__CourseRe__5E57FC823BAAE373").IsUnique();
+
+            entity.HasOne(d => d.Course).WithMany(p => p.CourseRegistrations)
                 .HasForeignKey(d => d.CourseId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Grades__CourseId__5BE2A6F2");
+                .HasConstraintName("FK__CourseReg__Cours__628FA481");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.CourseRegistrations)
+                .HasForeignKey(d => d.StudentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__CourseReg__Stude__619B8048");
+        });
+
+        modelBuilder.Entity<Department>(entity =>
+        {
+            entity.HasKey(e => e.DepartmentId).HasName("PK__Departme__B2079BED5760AAF8");
+
+            entity.HasIndex(e => e.DepartmentName, "UQ__Departme__D949CC34F6DB64F2").IsUnique();
+
+            entity.Property(e => e.DepartmentName).HasMaxLength(60);
+        });
+
+        modelBuilder.Entity<Grade>(entity =>
+        {
+            entity.HasKey(e => e.GradeId).HasName("PK__Grades__54F87A57C48FA9F8");
+
+            entity.HasIndex(e => e.RegistrationId, "UQ__Grades__6EF5881114A074F2").IsUnique();
 
             entity.HasOne(d => d.GradeType).WithMany(p => p.Grades)
                 .HasForeignKey(d => d.GradeTypeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Grades_GradeTypes");
+                .HasConstraintName("FK__Grades__GradeTyp__6C190EBB");
 
-            entity.HasOne(d => d.Student).WithMany(p => p.Grades)
-                .HasForeignKey(d => d.StudentId)
+            entity.HasOne(d => d.Registration).WithOne(p => p.Grade)
+                .HasForeignKey<Grade>(d => d.RegistrationId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Grades__StudentI__5AEE82B9");
+                .HasConstraintName("FK__Grades__Registra__6A30C649");
 
             entity.HasOne(d => d.Teacher).WithMany(p => p.Grades)
                 .HasForeignKey(d => d.TeacherId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Grades__TeacherI__5CD6CB2B");
+                .HasConstraintName("FK__Grades__TeacherI__6B24EA82");
         });
 
         modelBuilder.Entity<GradeType>(entity =>
         {
-            entity.HasKey(e => e.GradeTypeId).HasName("PK__GradeTyp__314515B9B01E31AB");
+            entity.HasKey(e => e.GradeTypeId).HasName("PK__GradeTyp__314515B9E4831FD2");
 
-            entity.HasIndex(e => e.GradeLetter, "UQ__GradeTyp__1C8CA5AFB503599A").IsUnique();
+            entity.HasIndex(e => e.GradeLetter, "UQ__GradeTyp__1C8CA5AFBA442D51").IsUnique();
 
             entity.Property(e => e.GradeLetter)
                 .HasMaxLength(1)
@@ -93,9 +120,9 @@ public partial class SchoolDbContext : DbContext
 
         modelBuilder.Entity<Position>(entity =>
         {
-            entity.HasKey(e => e.PositionId).HasName("PK__Position__60BB9A793DE6518F");
+            entity.HasKey(e => e.PositionId).HasName("PK__Position__60BB9A7903536A18");
 
-            entity.HasIndex(e => e.PositionName, "UQ__Position__E46AEF4298A478A6").IsUnique();
+            entity.HasIndex(e => e.PositionName, "UQ__Position__E46AEF4233CBF4BA").IsUnique();
 
             entity.Property(e => e.PositionName).HasMaxLength(50);
         });
@@ -120,22 +147,28 @@ public partial class SchoolDbContext : DbContext
 
         modelBuilder.Entity<Staff>(entity =>
         {
-            entity.HasKey(e => e.StaffId).HasName("PK__Staff__96D4AB177111EC69");
+            entity.HasKey(e => e.StaffId).HasName("PK__Staff__96D4AB17C7A4708A");
 
             entity.Property(e => e.FirstName).HasMaxLength(50);
             entity.Property(e => e.LastName).HasMaxLength(50);
+            entity.Property(e => e.MonthlySalary).HasColumnType("decimal(10, 2)");
+
+            entity.HasOne(d => d.Department).WithMany(p => p.Staff)
+                .HasForeignKey(d => d.DepartmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Staff__Departmen__5165187F");
 
             entity.HasOne(d => d.Position).WithMany(p => p.Staff)
                 .HasForeignKey(d => d.PositionId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Staff__PositionI__4D94879B");
+                .HasConstraintName("FK__Staff__PositionI__5070F446");
         });
 
         modelBuilder.Entity<Student>(entity =>
         {
-            entity.HasKey(e => e.StudentId).HasName("PK__Students__32C52B99582E45BF");
+            entity.HasKey(e => e.StudentId).HasName("PK__Students__32C52B99CA27FF4D");
 
-            entity.HasIndex(e => e.PersonalNumber, "UQ__Students__AC2CC42E07581777").IsUnique();
+            entity.HasIndex(e => e.PersonalNumber, "UQ__Students__AC2CC42EF33C9E2B").IsUnique();
 
             entity.Property(e => e.FirstName).HasMaxLength(50);
             entity.Property(e => e.LastName).HasMaxLength(50);
@@ -144,7 +177,7 @@ public partial class SchoolDbContext : DbContext
             entity.HasOne(d => d.Class).WithMany(p => p.Students)
                 .HasForeignKey(d => d.ClassId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Students__ClassI__5535A963");
+                .HasConstraintName("FK__Students__ClassI__5AEE82B9");
         });
 
         OnModelCreatingPartial(modelBuilder);

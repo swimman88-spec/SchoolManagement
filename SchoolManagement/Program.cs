@@ -9,7 +9,7 @@ namespace SchoolManagement
         {
             // Configure the database connection
             var options = new DbContextOptionsBuilder<SchoolDbContext>()
-                .UseSqlServer("Server=localhost;Database=SchoolDB;Trusted_Connection=True;TrustServerCertificate=True;")
+                .UseSqlServer("Server=localhost;Database=SchoolDB_Lab4;Trusted_Connection=True;TrustServerCertificate=True;")
                 .Options;
 
             // Create a database context

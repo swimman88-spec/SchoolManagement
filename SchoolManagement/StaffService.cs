@@ -1,11 +1,51 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagement.Data;
 using SchoolManagement.Models;
+using System.Globalization;
 
 namespace SchoolManagement
 {
     internal class StaffService
     {
+        // Display the number of teachers in each department
+        public static void ShowTeachersByDepartment(SchoolDbContext context)
+        {
+            Console.WriteLine("=== LÄRARE PER AVDELNING ===");
+            Console.WriteLine();
+
+            // Get all departments and count their teachers
+            var departments = context.Departments
+                .OrderBy(d => d.DepartmentName)
+                .Select(d => new
+                {
+                    d.DepartmentName,
+
+                    TeacherCount = d.Staff
+                        .Count(s => s.Position.PositionName == "Lärare")
+                })
+                .ToList();
+
+            // Check if any departments were found
+            if (departments.Count == 0)
+            {
+                Console.WriteLine("Inga avdelningar hittades.");
+                return;
+            }
+
+            // Display table headers
+            Console.WriteLine($"{"Avdelning",-32}{"Antal lärare",12}");
+
+            Console.WriteLine(new string('-', 44));
+
+            // Display each department and its number of teachers
+            foreach (var department in departments)
+            {
+                Console.WriteLine(
+                    $"{department.DepartmentName,-32}" +
+                    $"{department.TeacherCount,12}");
+            }
+        }
+
         // Display all employees or filter by position
         public static void ShowStaff(SchoolDbContext context)
         {
@@ -69,8 +109,7 @@ namespace SchoolManagement
             }
 
             // Display table headers
-            Console.WriteLine(
-                $"{"Nr",-8}{"Förnamn",-20}{"Efternamn",-20}{"Befattning",-25}");
+            Console.WriteLine($"{"Nr",-8}{"Förnamn",-20}{"Efternamn",-20}{"Befattning",-25}");
 
             Console.WriteLine(new string('-', 75));
 
@@ -142,12 +181,80 @@ namespace SchoolManagement
             // Get the actual database ID
             int positionId = positions[choice - 1].PositionId;
 
+            // Get all departments
+            var departments = context.Departments
+                .OrderBy(d => d.DepartmentName)
+                .ToList();
+
+            if (departments.Count == 0)
+            {
+                Console.WriteLine("Inga avdelningar hittades.");
+                return;
+            }
+
+            // Display departments
+            Console.WriteLine("\n=== AVDELNINGAR ===\n");
+
+            for (int i = 0; i < departments.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {departments[i].DepartmentName}");
+            }
+
+            // Select a department
+            Console.Write("\nVälj avdelning: ");
+
+            if (!int.TryParse(Console.ReadLine(), out int departmentChoice) ||
+                departmentChoice < 1 ||
+                departmentChoice > departments.Count)
+            {
+                Console.WriteLine("Ogiltigt val.");
+                return;
+            }
+
+            int departmentId = departments[departmentChoice - 1].DepartmentId;
+
+            // Enter and validate the hire date
+            Console.Write("Ange anställningsdatum (YYYY-MM-DD): ");
+
+            if (!DateOnly.TryParseExact(
+                Console.ReadLine()?.Trim(),
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateOnly hireDate) ||
+                hireDate > DateOnly.FromDateTime(DateTime.Today))
+            {
+                Console.WriteLine("Ogiltigt anställningsdatum.");
+                return;
+            }
+
+            // Enter and validate the monthly salary
+            Console.Write("Ange månadslön: ");
+
+            string? salaryInput = Console.ReadLine()?.Trim().Replace(',', '.');
+
+            if (!decimal.TryParse(
+                salaryInput,
+                NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture,
+                out decimal monthlySalary) ||
+                monthlySalary <= 0 ||
+                monthlySalary > 99999999.99m ||
+                decimal.Round(monthlySalary, 2) != monthlySalary)
+            {
+                Console.WriteLine("Ogiltig månadslön.");
+                return;
+            }
+
             // Create a new employee object
             var newStaff = new Staff
             {
                 FirstName = firstName,
                 LastName = lastName,
-                PositionId = positionId
+                PositionId = positionId,
+                DepartmentId = departmentId,
+                HireDate = hireDate,
+                MonthlySalary = monthlySalary
             };
 
             // Save the employee to the database
